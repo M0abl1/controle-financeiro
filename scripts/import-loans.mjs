@@ -59,7 +59,7 @@ function stableId(loan) {
 }
 
 const envPath = resolve(argument("--env", ".env.local"));
-const dataPath = resolve(argument("--file", "scripts/data/loans-2026-09.json"));
+const dataPath = resolve(argument("--file", "scripts/data/loans.json"));
 const env = parseEnv(await readFile(envPath, "utf8"));
 const email = process.env.LOAN_IMPORT_EMAIL;
 const password = process.env.LOAN_IMPORT_PASSWORD;

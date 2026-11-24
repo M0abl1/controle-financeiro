@@ -7,3 +7,7 @@ dist/
 .firebase/
 firebase-debug.log
 *.tsbuildinfo
+
+# Dados reais de importação ficam apenas na máquina local
+scripts/data/*.json
+!scripts/data/*.example.json

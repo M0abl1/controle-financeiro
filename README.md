@@ -54,8 +54,14 @@ O comando abaixo importa empréstimos de um JSON para a conta autenticada. Os ID
 ```powershell
 $env:LOAN_IMPORT_EMAIL="seu-email"
 $env:LOAN_IMPORT_PASSWORD="sua-senha"
-npm.cmd run import:loans -- --file scripts/data/loans-2026-09.json
+npm.cmd run import:loans -- --file scripts/data/loans.json
 Remove-Item Env:LOAN_IMPORT_EMAIL, Env:LOAN_IMPORT_PASSWORD
 ```
 
 As credenciais ficam somente na sessão atual do terminal e não são gravadas no projeto.
+
+Use `scripts/data/loans.example.json` como modelo: copie para `scripts/data/loans.json` e preencha com os seus dados. Os arquivos `.json` dessa pasta (exceto os `*.example.json`) estão no `.gitignore`, para não serem enviados ao repositório por engano.
+
+## Licença
+
+[MIT](LICENSE)

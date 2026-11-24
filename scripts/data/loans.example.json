@@ -1,0 +1,16 @@
+[
+  {
+    "borrower": "Pessoa Exemplo",
+    "description": "compras do mercado",
+    "value": 120.5,
+    "installments": 1,
+    "startMonth": "2026-01"
+  },
+  {
+    "borrower": "Pessoa Exemplo",
+    "description": "conserto do celular",
+    "value": 300,
+    "installments": 3,
+    "startMonth": "2026-02"
+  }
+]
