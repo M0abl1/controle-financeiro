@@ -1,5 +1,7 @@
 # Meu Controle Financeiro
 
+[![Testes](https://github.com/M0abl1/controle-financeiro/actions/workflows/tests.yml/badge.svg)](https://github.com/M0abl1/controle-financeiro/actions/workflows/tests.yml)
+
 PWA responsivo para controle de finanças pessoais com distribuição manual da renda.
 
 ## Recursos implementados
@@ -24,6 +26,12 @@ Build de produção:
 
 ```powershell
 npm.cmd run build
+```
+
+Testes (Vitest), que cobrem o leitor de extratos do Itaú e o cronograma de parcelas dos empréstimos:
+
+```powershell
+npm.cmd test
 ```
 
 ## Firebase

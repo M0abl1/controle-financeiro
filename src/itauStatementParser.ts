@@ -2,10 +2,12 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
 import type { StatementConfig, Transaction } from "./types";
 
-const parseCurrency = (value: string) =>
+type PositionedText = Pick<TextItem, "str" | "transform">;
+
+export const parseCurrency = (value: string) =>
   Number(value.replace(/\./g, "").replace(",", "."));
 
-const isoDate = (value: string) => {
+export const isoDate = (value: string) => {
   const [day, month, year] = value.split("/");
   return `${year}-${month}-${day}`;
 };
@@ -20,8 +22,9 @@ async function hash(value: string | Uint8Array<ArrayBuffer>) {
     .join("");
 }
 
-function pageLines(items: TextItem[]) {
-  const rows = new Map<number, TextItem[]>();
+/** Agrupa os trechos de texto de uma página do PDF em linhas, de cima para baixo. */
+export function pageLines(items: PositionedText[]) {
+  const rows = new Map<number, PositionedText[]>();
   items.forEach((item) => {
     const y = Math.round(item.transform[5]);
     const existing = [...rows.keys()].find((key) => Math.abs(key - y) <= 2);
@@ -42,26 +45,16 @@ function pageLines(items: TextItem[]) {
     .filter(Boolean);
 }
 
-export async function parseItauStatement(file: File): Promise<{
-  config: StatementConfig;
+/**
+ * Interpreta as linhas de texto de um extrato Itaú já extraídas do PDF.
+ * Fica separada da leitura do PDF para poder ser testada sem o pdf.js.
+ */
+export async function parseStatementLines(lines: string[]): Promise<{
+  balance: number;
+  periodStart: string;
+  periodEnd: string;
   transactions: Transaction[];
 }> {
-  const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist");
-  GlobalWorkerOptions.workerSrc = workerUrl;
-  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf"))
-    throw new Error("Selecione um arquivo PDF.");
-  if (file.size > 15 * 1024 * 1024)
-    throw new Error("O PDF deve ter no máximo 15 MB.");
-
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const sourceHash = await hash(bytes);
-  const pdf = await getDocument({ data: bytes }).promise;
-  const lines: string[] = [];
-  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-    const page = await pdf.getPage(pageNumber);
-    const content = await page.getTextContent();
-    lines.push(...pageLines(content.items.filter((item): item is TextItem => "str" in item)));
-  }
   const fullText = lines.join("\n");
   if (!/extrato conta\s*\/\s*lançamentos/i.test(fullText))
     throw new Error("Este PDF não corresponde ao modelo de extrato Itaú esperado.");
@@ -101,13 +94,43 @@ export async function parseItauStatement(file: File): Promise<{
     throw new Error("Nenhum lançamento foi encontrado no extrato.");
 
   return {
+    balance: parseCurrency(balanceMatch[1]),
+    periodStart: periodMatch ? isoDate(periodMatch[1]) : "",
+    periodEnd: periodMatch ? isoDate(periodMatch[2]) : "",
+    transactions,
+  };
+}
+
+export async function parseItauStatement(file: File): Promise<{
+  config: StatementConfig;
+  transactions: Transaction[];
+}> {
+  const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist");
+  GlobalWorkerOptions.workerSrc = workerUrl;
+  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf"))
+    throw new Error("Selecione um arquivo PDF.");
+  if (file.size > 15 * 1024 * 1024)
+    throw new Error("O PDF deve ter no máximo 15 MB.");
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const sourceHash = await hash(bytes);
+  const pdf = await getDocument({ data: bytes }).promise;
+  const lines: string[] = [];
+  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+    const page = await pdf.getPage(pageNumber);
+    const content = await page.getTextContent();
+    lines.push(...pageLines(content.items.filter((item): item is TextItem => "str" in item)));
+  }
+
+  const parsed = await parseStatementLines(lines);
+  return {
     config: {
-      balance: parseCurrency(balanceMatch[1]),
+      balance: parsed.balance,
       importedAt: new Date().toISOString(),
-      periodStart: periodMatch ? isoDate(periodMatch[1]) : "",
-      periodEnd: periodMatch ? isoDate(periodMatch[2]) : "",
+      periodStart: parsed.periodStart,
+      periodEnd: parsed.periodEnd,
       sourceHash,
     },
-    transactions,
+    transactions: parsed.transactions,
   };
 }

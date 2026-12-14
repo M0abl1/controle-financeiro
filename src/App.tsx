@@ -60,6 +60,7 @@ import {
 import { getDistribution, saveDistribution } from "./distributionRepository";
 import { listLoans, removeLoan, saveLoan } from "./loanRepository";
 import { parseItauStatement } from "./itauStatementParser";
+import { loanSchedule } from "./loanSchedule";
 import {
   getStatementConfig,
   importStatement,
@@ -104,24 +105,6 @@ const localDate = () => {
   return `${year}-${month}-${day}`;
 };
 const localMonth = () => localDate().slice(0, 7);
-function loanSchedule(loan: Pick<Loan, "value" | "installments" | "startMonth">) {
-  const totalCents = Math.round(loan.value * 100);
-  const baseCents = Math.floor(totalCents / loan.installments);
-  const remainder = totalCents - baseCents * loan.installments;
-  const [year, month] = loan.startMonth.split("-").map(Number);
-  return Array.from({ length: loan.installments }, (_, index) => {
-    const date = new Date(year, month - 1 + index, 1);
-    return {
-      number: index + 1,
-      month: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
-      label: date.toLocaleDateString("pt-BR", {
-        month: "long",
-        year: "numeric",
-      }),
-      value: (baseCents + (index < remainder ? 1 : 0)) / 100,
-    };
-  });
-}
 const colors = [
   "#8b5cf6",
   "#3b82f6",
